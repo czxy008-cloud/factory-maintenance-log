@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备维护保养记录管理系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">⚙</div>
+                <h2>维护管理系统</h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">设备仪表盘</span>
+                </li>
+                <li class="nav-item" data-page="equipment">
+                    <span class="nav-icon">🏭</span>
+                    <span class="nav-text">设备台账</span>
+                </li>
+                <li class="nav-item" data-page="plans">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">保养计划</span>
+                </li>
+                <li class="nav-item" data-page="workorders">
+                    <span class="nav-icon">🔧</span>
+                    <span class="nav-text">维修工单</span>
+                </li>
+                <li class="nav-item" data-page="spareparts">
+                    <span class="nav-icon">🔩</span>
+                    <span class="nav-text">备件管理</span>
+                </li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 id="page-title">设备健康度仪表盘</h1>
+                <div class="top-actions">
+                    <span class="status-indicator online"></span>
+                    <span>系统在线</span>
+                </div>
+            </header>
+
+            <!-- 仪表盘页面 -->
+            <div id="page-dashboard" class="page active">
+                <div class="stats-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-icon">🏭</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-total">-</div>
+                            <div class="stat-label">设备总数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-running">-</div>
+                            <div class="stat-label">运行中</div>
+                        </div>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-icon">⚠</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-stopped">-</div>
+                            <div class="stat-label">停机</div>
+                        </div>
+                    </div>
+                    <div class="stat-card red">
+                        <div class="stat-icon">🔧</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-repairing">-</div>
+                            <div class="stat-label">维修中</div>
+                        </div>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-icon">📋</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-pending">-</div>
+                            <div class="stat-label">待处理工单</div>
+                        </div>
+                    </div>
+                    <div class="stat-card teal">
+                        <div class="stat-icon">💪</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="stat-health">-</div>
+                            <div class="stat-label">平均健康度</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>健康度分布</h3>
+                        <div class="chart-container">
+                            <canvas id="healthChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card wide">
+                        <h3>故障率趋势（近30天）</h3>
+                        <div class="chart-container">
+                            <canvas id="faultTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card full">
+                    <h3>设备健康度排行</h3>
+                    <div class="health-table-container">
+                        <table class="data-table" id="health-table">
+                            <thead>
+                                <tr>
+                                    <th>设备编号</th>
+                                    <th>设备名称</th>
+                                    <th>健康度</th>
+                                    <th>状态</th>
+                                    <th>累计运行(h)</th>
+                                    <th>责任人</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设备台账页面 -->
+            <div id="page-equipment" class="page">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" id="eq-search" placeholder="搜索设备编号/名称/型号..." class="search-input">
+                        <select id="eq-status-filter" class="filter-select">
+                            <option value="">全部状态</option>
+                            <option value="1">运行中</option>
+                            <option value="2">停机</option>
+                            <option value="3">维修中</option>
+                            <option value="4">报废</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="showEquipmentForm()">+ 新增设备</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table" id="equipment-table">
+                        <thead>
+                            <tr>
+                                <th>编号</th>
+                                <th>名称</th>
+                                <th>型号</th>
+                                <th>位置</th>
+                                <th>责任人</th>
+                                <th>状态</th>
+                                <th>健康度</th>
+                                <th>运行小时</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="eq-pagination"></div>
+            </div>
+
+            <!-- 保养计划页面 -->
+            <div id="page-plans" class="page">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <select id="plan-status-filter" class="filter-select">
+                            <option value="">全部状态</option>
+                            <option value="1">启用</option>
+                            <option value="2">停用</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" onclick="triggerPlanCheck()">🔍 检查并生成工单</button>
+                        <button class="btn btn-primary" onclick="showPlanForm()">+ 新增计划</button>
+                    </div>
+                </div>
+                <div class="table-card">
+                    <table class="data-table" id="plans-table">
+                        <thead>
+                            <tr>
+                                <th>计划名称</th>
+                                <th>关联设备</th>
+                                <th>周期类型</th>
+                                <th>间隔</th>
+                                <th>下次执行</th>
+                                <th>状态</th>
+                                <th>自动生成</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="plan-pagination"></div>
+            </div>
+
+            <!-- 维修工单页面 -->
+            <div id="page-workorders" class="page">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <select id="wo-status-filter" class="filter-select">
+                            <option value="">全部状态</option>
+                            <option value="pending">待派单</option>
+                            <option value="assigned">已派单</option>
+                            <option value="in_progress">进行中</option>
+                            <option value="completed">已完成</option>
+                            <option value="closed">已关闭</option>
+                        </select>
+                        <select id="wo-type-filter" class="filter-select">
+                            <option value="">全部类型</option>
+                            <option value="preventive">预防性保养</option>
+                            <option value="corrective">故障维修</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="showWorkOrderForm()">+ 故障报修</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table" id="workorders-table">
+                        <thead>
+                            <tr>
+                                <th>工单号</th>
+                                <th>设备</th>
+                                <th>类型</th>
+                                <th>优先级</th>
+                                <th>状态</th>
+                                <th>报修人</th>
+                                <th>维修人</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="wo-pagination"></div>
+            </div>
+
+            <!-- 备件管理页面 -->
+            <div id="page-spareparts" class="page">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <input type="text" id="sp-search" placeholder="搜索备件编号/名称..." class="search-input">
+                    </div>
+                    <button class="btn btn-primary" onclick="showSparePartForm()">+ 新增备件</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table" id="spareparts-table">
+                        <thead>
+                            <tr>
+                                <th>备件编号</th>
+                                <th>备件名称</th>
+                                <th>规格型号</th>
+                                <th>所属设备</th>
+                                <th>库存</th>
+                                <th>最低库存</th>
+                                <th>单价(元)</th>
+                                <th>供应商</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal-overlay" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">新增</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
