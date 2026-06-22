@@ -134,3 +134,11 @@ func (s *EquipmentService) UpdateRunningHours(id uint64, hours float64) error {
 func (s *EquipmentService) GetSpareParts(equipmentID uint64) ([]model.SparePart, error) {
 	return s.spareRepo.ListByEquipment(equipmentID)
 }
+
+func (s *EquipmentService) GetByCode(code string) (*model.Equipment, error) {
+	eq, err := s.repo.GetByCode(code)
+	if err != nil {
+		return nil, fmt.Errorf("设备不存在: %w", err)
+	}
+	return eq, nil
+}

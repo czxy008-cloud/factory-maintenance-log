@@ -7,6 +7,7 @@
 *.dylib
 
 vendor/
+uploads/
 
 *.test
 *.out

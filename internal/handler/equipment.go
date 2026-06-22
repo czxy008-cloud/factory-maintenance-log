@@ -104,3 +104,25 @@ func (h *EquipmentHandler) GetSpareParts(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, model.SuccessResponse(list))
 }
+
+func (h *EquipmentHandler) GetByCode(c *gin.Context) {
+	code := c.Param("code")
+	eq, err := h.svc.GetByCode(code)
+	if err != nil {
+		c.JSON(http.StatusNotFound, model.ErrorResponse(404, "设备不存在"))
+		return
+	}
+	c.JSON(http.StatusOK, model.SuccessResponse(eq))
+}
+
+func (h *EquipmentHandler) QRCodeRedirect(c *gin.Context) {
+	code := c.Param("code")
+	eq, err := h.svc.GetByCode(code)
+	if err != nil {
+		c.String(http.StatusNotFound, "设备不存在: "+code)
+		return
+	}
+	c.HTML(http.StatusOK, "qrcode.html", gin.H{
+		"equipment": eq,
+	})
+}

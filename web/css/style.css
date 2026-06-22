@@ -451,6 +451,55 @@ body {
 
 .actions-cell { display: flex; gap: 6px; }
 
+.photo-upload-area {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.photo-item {
+    width: 80px; height: 80px;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    background: #f0f0f0;
+}
+
+.photo-item img { width: 100%; height: 100%; object-fit: cover; }
+
+.photo-item .remove {
+    position: absolute;
+    top: 2px; right: 2px;
+    width: 20px; height: 20px;
+    background: rgba(234,67,53,0.9);
+    color: #fff;
+    border-radius: 50%;
+    border: none;
+    font-size: 14px;
+    line-height: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+}
+
+.photo-add {
+    width: 80px; height: 80px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #64748b;
+    font-size: 12px;
+    transition: all 0.2s;
+    gap: 2px;
+}
+
+.photo-add:hover { border-color: var(--primary); color: var(--primary); }
+.photo-add .plus { font-size: 22px; line-height: 1; }
+
 @media (max-width: 1024px) {
     .charts-row { grid-template-columns: 1fr; }
     .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

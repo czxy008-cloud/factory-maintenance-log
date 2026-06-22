@@ -430,9 +430,9 @@ async function loadWorkOrders(page) {
 document.getElementById('wo-status-filter')?.addEventListener('change', () => loadWorkOrders(1));
 document.getElementById('wo-type-filter')?.addEventListener('change', () => loadWorkOrders(1));
 
-function showWorkOrderForm() {
+function showWorkOrderForm(equipmentId) {
     const html = `
-        <div class="form-group"><label>设备ID</label><input id="f-woeid" type="number"></div>
+        <div class="form-group"><label>设备ID *</label><input id="f-woeid" type="number" value="${equipmentId || ''}"></div>
         <div class="form-group"><label>工单类型</label>
             <select id="f-wotype">
                 <option value="corrective">故障维修</option>
@@ -446,7 +446,17 @@ function showWorkOrderForm() {
                 <option value="3">低优先</option>
             </select>
         </div>
-        <div class="form-group"><label>故障描述</label><textarea id="f-wodesc"></textarea></div>
+        <div class="form-group"><label>故障描述 *</label><textarea id="f-wodesc"></textarea></div>
+        <div class="form-group">
+            <label>故障照片</label>
+            <div class="photo-upload-area" id="wo-photo-area">
+                <div class="photo-add" onclick="document.getElementById('wo-photo-input').click()">
+                    <span class="plus">+</span><span>添加照片</span>
+                </div>
+            </div>
+            <input type="file" id="wo-photo-input" accept="image/*" multiple style="display:none">
+            <div class="photo-hint" style="font-size:12px;color:#999;margin-top:6px;">支持 jpg/png/gif/webp 格式，最多6张</div>
+        </div>
         <div class="form-group"><label>报修人</label><input id="f-woreporter"></div>
         <div class="form-group"><label>联系方式</label><input id="f-wocontact"></div>
         <div class="form-actions">
@@ -455,6 +465,70 @@ function showWorkOrderForm() {
         </div>
     `;
     openModal('故障报修', html);
+    window._woPhotos = [];
+    document.getElementById('wo-photo-input')?.addEventListener('change', handleWorkOrderPhotoUpload);
+}
+
+let _woPhotos = [];
+
+async function handleWorkOrderPhotoUpload(e) {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+        if (_woPhotos.length >= 6) {
+            alert('最多上传6张照片');
+            break;
+        }
+        await uploadWorkOrderPhoto(file);
+    }
+    e.target.value = '';
+}
+
+async function uploadWorkOrderPhoto(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+        const res = await fetch(API_BASE + '/upload/photo', {
+            method: 'POST',
+            body: formData,
+        });
+        const data = await res.json();
+        if (data.code === 0) {
+            _woPhotos.push(data.data.url);
+            renderWorkOrderPhotos();
+        } else {
+            alert('上传失败: ' + data.message);
+        }
+    } catch (err) {
+        alert('上传失败: ' + err.message);
+    }
+}
+
+function renderWorkOrderPhotos() {
+    const area = document.getElementById('wo-photo-area');
+    if (!area) return;
+    const addBtn = area.querySelector('.photo-add');
+    area.querySelectorAll('.photo-item').forEach(e => e.remove());
+
+    _woPhotos.forEach((url, index) => {
+        const div = document.createElement('div');
+        div.className = 'photo-item';
+        div.innerHTML = `
+            <img src="${url}" alt="photo">
+            <button class="remove" onclick="removeWorkOrderPhoto(${index})">×</button>
+        `;
+        area.insertBefore(div, addBtn);
+    });
+
+    if (_woPhotos.length >= 6) {
+        addBtn.style.display = 'none';
+    } else {
+        addBtn.style.display = 'flex';
+    }
+}
+
+function removeWorkOrderPhoto(index) {
+    _woPhotos.splice(index, 1);
+    renderWorkOrderPhotos();
 }
 
 async function saveWorkOrder() {
@@ -463,11 +537,12 @@ async function saveWorkOrder() {
         order_type: document.getElementById('f-wotype').value,
         priority: parseInt(document.getElementById('f-wopri').value),
         fault_description: document.getElementById('f-wodesc').value,
+        fault_photos: _woPhotos || [],
         reporter_name: document.getElementById('f-woreporter').value,
         reporter_contact: document.getElementById('f-wocontact').value,
     };
     const res = await api('POST', '/work-orders', body);
-    if (res.code === 0) { closeModal(); loadWorkOrders(); }
+    if (res.code === 0) { closeModal(); loadWorkOrders(); _woPhotos = []; }
     else alert(res.message);
 }
 
@@ -511,15 +586,30 @@ async function viewOrder(id) {
     const statusInfo = WO_STATUS_MAP[w.status] || { label: w.status, class: '' };
     const typeInfo = WO_TYPE_MAP[w.order_type] || { label: w.order_type, class: '' };
 
+    let faultPhotosHtml = '';
+    if (w.fault_photos && w.fault_photos.length > 0) {
+        faultPhotosHtml = '<div class="photo-gallery" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+            w.fault_photos.map(p => `<img src="${p}" style="width:80px;height:80px;object-fit:cover;border-radius:4px;cursor:pointer;" onclick="window.open('${p}')">`).join('') +
+            '</div>';
+    }
+
+    let resPhotosHtml = '';
+    if (w.resolution_photos && w.resolution_photos.length > 0) {
+        resPhotosHtml = '<div class="photo-gallery" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+            w.resolution_photos.map(p => `<img src="${p}" style="width:80px;height:80px;object-fit:cover;border-radius:4px;cursor:pointer;" onclick="window.open('${p}')">`).join('') +
+            '</div>';
+    }
+
     const html = `
         <div class="form-group"><label>工单号</label><input value="${w.order_no}" disabled></div>
         <div class="form-group"><label>设备</label><input value="${w.equipment?.name || w.equipment_id}" disabled></div>
         <div class="form-group"><label>类型</label><input value="${typeInfo.label}" disabled></div>
         <div class="form-group"><label>状态</label><input value="${statusInfo.label}" disabled></div>
-        <div class="form-group"><label>故障描述</label><textarea disabled>${w.fault_description || '-'}</textarea></div>
+        <div class="form-group"><label>优先级</label><input value="${PRIORITY_MAP[w.priority]?.label || w.priority}" disabled></div>
+        <div class="form-group"><label>故障描述</label><textarea disabled>${w.fault_description || '-'}</textarea>${faultPhotosHtml}</div>
         <div class="form-group"><label>报修人</label><input value="${w.reporter_name || '-'}" disabled></div>
         <div class="form-group"><label>维修人</label><input value="${w.assigned_to || '-'}" disabled></div>
-        <div class="form-group"><label>处理结果</label><textarea disabled>${w.resolution || '-'}</textarea></div>
+        <div class="form-group"><label>处理结果</label><textarea disabled>${w.resolution || '-'}</textarea>${resPhotosHtml}</div>
         <div class="form-group"><label>实际耗时</label><input value="${w.actual_duration ? w.actual_duration + '分钟' : '-'}" disabled></div>
         <div class="form-group"><label>停机时长</label><input value="${w.downtime_hours ? w.downtime_hours + '小时' : '-'}" disabled></div>
         <div class="form-group"><label>创建时间</label><input value="${formatDate(w.created_at)}" disabled></div>

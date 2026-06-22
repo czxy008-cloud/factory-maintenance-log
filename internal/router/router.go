@@ -13,18 +13,25 @@ func Setup(
 	planH *handler.MaintenancePlanHandler,
 	woH *handler.WorkOrderHandler,
 	dashH *handler.DashboardHandler,
+	uploadH *handler.UploadHandler,
 	staticDir string,
+	uploadDir string,
 ) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger())
 	r.Use(gin.Recovery())
 	r.Use(middleware.CORS())
 
+	r.LoadHTMLGlob(staticDir + "/*.html")
+
 	if staticDir != "" {
 		r.Static("/static", staticDir)
+		r.Static("/uploads", uploadDir)
 		r.StaticFile("/", staticDir+"/index.html")
 		r.StaticFile("/index.html", staticDir+"/index.html")
 	}
+
+	r.GET("/qrcode/:code", equipH.QRCodeRedirect)
 
 	api := r.Group("/api/v1")
 	{
@@ -32,6 +39,7 @@ func Setup(
 		{
 			equip.POST("", equipH.Create)
 			equip.GET("", equipH.List)
+			equip.GET("/code/:code", equipH.GetByCode)
 			equip.GET("/:id", equipH.GetByID)
 			equip.PUT("/:id", equipH.Update)
 			equip.DELETE("/:id", equipH.Delete)
@@ -66,6 +74,11 @@ func Setup(
 			orders.POST("/:id/start", woH.StartProgress)
 			orders.POST("/:id/complete", woH.Complete)
 			orders.POST("/:id/close", woH.Close)
+		}
+
+		upload := api.Group("/upload")
+		{
+			upload.POST("/photo", uploadH.UploadPhoto)
 		}
 
 		dashboard := api.Group("/dashboard")
